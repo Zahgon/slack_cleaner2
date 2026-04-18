@@ -43,21 +43,7 @@ class SlackLoggerLayer:
 
 
 def _create_default_logger(to_file=False):
-    log = logging.getLogger("slack-cleaner")
-    for handler in list(log.handlers):
-        log.removeHandler(handler)
-    if to_file:
-        ts = datetime.now().strftime("%Y%m%d-%H%M%S")
-        file_log_handler = logging.FileHandler("slack-cleaner." + ts + ".log")
-        file_log_handler.setLevel(logging.DEBUG)
-        log.addHandler(file_log_handler)
-
-    log.setLevel(logging.DEBUG)
-    # And always display on console
-    out = logging.StreamHandler()
-    out.setLevel(logging.DEBUG)
-    log.addHandler(out)
-    return log
+    pass
 
 
 class SlackLogger:
@@ -108,10 +94,7 @@ class SlackLogger:
         """
         pops last log group
         """
-        layer = self._layers[-1]
-        del self._layers[-1]
-        self.info("stop deleting: %s", layer)
-        return layer
+        pass
 
     def __str__(self):
         return str(self._layers[0])
@@ -120,4 +103,4 @@ class SlackLogger:
         """
         logs ones summary
         """
-        self.info("summary %s", self)
+        pass

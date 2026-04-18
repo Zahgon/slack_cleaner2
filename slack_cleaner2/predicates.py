@@ -43,9 +43,7 @@ class AndPredicate(Predicate):
         self.children = children or []
 
     def _call_impl(self, obj: Any) -> bool:
-        if not self.children:
-            return True
-        return all(f(obj) for f in self.children)
+        pass
 
     def __call__(self, obj: Any) -> bool:
         return self._call_impl(obj)
@@ -83,9 +81,7 @@ class OrPredicate(Predicate):
         self.children = children or []
 
     def _call_impl(self, obj: Any) -> bool:
-        if not self.children:
-            return False
-        return any(f(obj) for f in self.children)
+        pass
 
     def __call__(self, obj: Any) -> bool:
         return self._call_impl(obj)

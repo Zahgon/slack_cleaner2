@@ -131,7 +131,7 @@ class SlackUser:
         """
         list alls reactions of this user
         """
-        return self._slack.safe_paginated_api(lambda kw: self._slack.client.reactions_list(user=self.id, **kw), "items", [], "reactions.list")
+        pass
 
 
 class SlackChannelType(Enum):
@@ -185,25 +185,21 @@ class SlackChannel:
         """
         channel name
         """
-        return self.json.get("name", self.id)
+        pass
 
     @cached_property
     def members(self) -> List[SlackUser]:
         """
         list of members
         """
-        if self.is_archived:
-            self._slack.log.debug("cannot fetch members of archived channel %s", self.name)
-            return []
-        raw_members = self._slack.safe_paginated_api(lambda kw: self._slack.client.conversations_members(channel=self.id, **kw), "members")
-        return [self._slack.users.resolve_user(user) for user in raw_members]
+        pass
 
     @property
     def is_archived(self) -> bool:
         """
         whether this channel is archived
         """
-        return self.json.get("is_archived", False)
+        pass
 
     def __str__(self):
         return self.name
@@ -319,21 +315,21 @@ class SlackDirectMessage(SlackChannel):
         """
         IM channel user name
         """
-        return self.user.name
+        pass
 
     @cached_property
     def user(self) -> SlackUser:
         """
         user talking to
         """
-        return self._slack.users.resolve_user(self.json["user"])
+        pass
 
     @cached_property
     def members(self) -> List[SlackUser]:
         """
         list of members
         """
-        return [self.user]
+        pass
 
 
 class SlackMessage:
@@ -431,14 +427,14 @@ class SlackMessage:
         """
         user sending the message
         """
-        return self._slack.users.resolve_user(self.user_id) if self.user_id else None
+        pass
 
     @property
     def is_thread_parent(self) -> bool:
         """
         flag whether this message is the parent of a thread
         """
-        return self.thread_ts is not None
+        pass
 
     def _delete_rated(self, as_user=True):
         # Do until being rate limited
@@ -496,24 +492,7 @@ class SlackMessage:
         :return: generator of SlackMessageReaction objects
         :rtype: SlackMessageReaction
         """
-        self._slack.log.debug("list reactions of %s", self)
-
-        message = self._slack.safe_api(
-            lambda: self._slack.client.reactions_get(
-                channel=self.channel.id,
-                timestamp=self.json["ts"],
-                full=True,
-            ),
-            "message",
-            {},
-            ["reactions:read"],
-            "reactions.get",
-        )
-
-        def parse_reaction(reaction: JSONDict) -> "SlackMessageReaction":
-            return SlackMessageReaction(reaction, self, self._slack)
-
-        return [parse_reaction(r) for r in message.get("reactions", [])]
+        pass
 
     def __str__(self):
         user_name = "bot" if self.bot else self.user
@@ -563,7 +542,7 @@ class ASlackReaction(ABC):
         """
         users
         """
-        return [self._slack.users.resolve_user(u) for u in self.json.get("users", [])]
+        pass
 
     @abstractmethod
     def _context(self) -> str:
@@ -622,10 +601,10 @@ class SlackMessageReaction(ASlackReaction):
         self.msg = msg
 
     def _context(self) -> str:
-        return str(self.msg)
+        pass
 
     def _delete_impl(self):
-        return self._slack.call_rate_limited(lambda: self._slack.client.reactions_remove(name=self.name, channel=self.msg.channel.id, timestamp=self.msg.json["ts"]))
+        pass
 
 
 class SlackFile:
@@ -702,9 +681,7 @@ class SlackFile:
         """
         user created this file
         """
-        if "user" in self.json:
-            return self._slack.users.resolve_user(self.json["user"])
-        return None
+        pass
 
     @staticmethod
     def list(
@@ -726,24 +703,7 @@ class SlackFile:
         :return: generator of SlackFile objects
         :rtype: SlackFile
         """
-
-        after = _parse_time(after, slack.log)
-        before = _parse_time(before, slack.log)
-
-        if isinstance(user, SlackUser):
-            user = user.id
-        if isinstance(channel, SlackChannel):
-            channel = channel.id
-
-        slack.log.debug("list all files(user=%s, after=%s, before=%s, types=%s, channel=%s", user, after, before, types, channel)
-
-        def fetch(kwargs):
-            return slack.client.files_list(user=user, ts_from=after, ts_to=before, types=types, channel=channel, show_files_hidden_by_limit=True, **kwargs)
-
-        files = slack.safe_paging_api(fetch, "files", ["files:read"], "files.list")
-
-        for slack_file in files:
-            yield SlackFile(slack_file, slack)
+        pass
 
     def __str__(self) -> str:
         return self.name
@@ -777,8 +737,7 @@ class SlackFile:
         :return: python requests Response object
         :rtype: Response
         """
-        headers = {"Authorization": "Bearer " + self._slack.token}
-        return requests.get(self.json["url_private_download"], headers=headers, timeout=10, **kwargs)
+        pass
 
     def download_json(self) -> JSONDict:
         """
@@ -787,8 +746,7 @@ class SlackFile:
         :return: json content
         :rtype: dict,list
         """
-        res = self.download_response()
-        return res.json()
+        pass
 
     def download_content(self) -> bytes:
         """
@@ -797,8 +755,7 @@ class SlackFile:
         :return: the content
         :rtype: bytes[]
         """
-        res = self.download_response()
-        return res.content
+        pass
 
     def download_stream(self, chunk_size=1024) -> Iterator[bytes]:
         """
@@ -807,8 +764,7 @@ class SlackFile:
         :return: bytes[] chunk stream
         :rtype: *bytes[]
         """
-        res = self.download_response(stream=True)
-        return res.iter_content(chunk_size=chunk_size)
+        pass
 
     def download_to(self, directory: str = ".") -> str:
         """
@@ -817,8 +773,7 @@ class SlackFile:
         :return: the stored file path
         :rtype: str
         """
-        file_name = path.join(directory, self.name)
-        return self.download(file_name)
+        pass
 
     def download(self, file_name: Optional[str] = None) -> str:
         """
@@ -827,11 +782,7 @@ class SlackFile:
         :return: the stored file name
         :rtype: str
         """
-
-        with open(file_name or self.name, "wb") as out:
-            for chunk in self.download_stream():
-                out.write(chunk)
-        return file_name or self.name
+        pass
 
     def reactions(self) -> List["SlackFileReaction"]:
         """
@@ -840,23 +791,7 @@ class SlackFile:
         :return: generator of SlackFileReaction objects
         :rtype: SlackFileReaction
         """
-        self._slack.log.debug("list reactions of %s", self)
-
-        wrapper = self._slack.safe_api(
-            lambda: self._slack.client.reactions_get(
-                file=self.id,
-                full=True,
-            ),
-            "file",
-            {},
-            ["reactions:read"],
-            "reactions.get",
-        )
-
-        def parse_reaction(reaction: JSONDict) -> "SlackFileReaction":
-            return SlackFileReaction(reaction, self, self._slack)
-
-        return [parse_reaction(r) for r in wrapper.get("reactions", [])]
+        pass
 
 
 class SlackFileReaction(ASlackReaction):
@@ -882,10 +817,10 @@ class SlackFileReaction(ASlackReaction):
         self.file = file
 
     def _context(self) -> str:
-        return str(self.file)
+        pass
 
     def _delete_impl(self):
-        return self._slack.call_rate_limited(lambda: self._slack.client.reactions_remove(name=self.name, file=self.file.id))
+        pass
 
 
 def _parse_time(time_str: TimeIsh, log: SlackLogger) -> Optional[str]:
@@ -1011,28 +946,10 @@ class SlackUsers:
         self._arr: List[SlackUser] = []
 
     def _load(self) -> List[SlackUser]:
-        if self._loaded:
-            return self._arr
-
-        self._loaded = True
-        raw_users = self._slack.safe_paginated_api(lambda kw: self._slack.client.users_list(**kw), "members", ["users:read (bot, user)"], "users.list")
-        self._arr = [SlackUser(m, self._slack) for m in raw_users]
-        self._slack.log.debug("collected users %s", self._arr)
-
-        for user in self._arr:
-            self._lookup[user.id] = user
-            self._lookup[user.name] = user
-        return self._arr
+        pass
 
     def _load_single(self, user_id: str) -> Optional[SlackUser]:
-        res = self._slack.safe_api(lambda: self._slack.client.users_info(user=user_id), "user", None, ["users:read (bot, user)"], "users.info")
-        if res is None:
-            return None
-        user = SlackUser(res, self._slack)
-        self._slack.log.debug("collected single user %s", user)
-        self._lookup[user.id] = user
-        self._lookup[user.name] = user
-        return user
+        pass
 
     def __contains__(self, key: Union[SlackUser, str]) -> bool:
         if isinstance(key, SlackUser):
@@ -1086,13 +1003,7 @@ class SlackUsers:
         """
         the calling slack user, i.e the one whose token is used
         """
-        # determine one self
-        my_id = self._slack.safe_api(self._slack.client.auth_test, "user_id", None, [], "auth.test")
-        myself = self.get(my_id)
-        if not myself:
-            self._slack.log.error("cannot determine my own user, using the first one or a dummy one")
-            return self[0] or self._add_dummy_user(my_id or "?????")
-        return myself
+        pass
 
     def resolve_user(self, user_id: str) -> SlackUser:
         """
@@ -1102,19 +1013,10 @@ class SlackUsers:
         :type user_id: str
         :rtype: SlackUser
         """
-        user = self.get(user_id)
-        if user is None:
-            self._slack.log.error("user %s not found - generating dummy one", user_id)
-            return self._add_dummy_user(user_id)
-        return user
+        pass
 
     def _add_dummy_user(self, user_id: str) -> SlackUser:
-        entry = {"id": user_id, "name": user_id, "profile": {"real_name": user_id, "display_name": user_id, "email": None}, "is_bot": False, "is_app_user": False}
-        user = SlackUser(entry, self._slack)
-        self._dummy_users.append(user)
-        self._lookup[user.id] = user
-        self._lookup[user.name] = user
-        return user
+        pass
 
 
 class SlackCleaner:
@@ -1200,54 +1102,42 @@ class SlackCleaner:
         """
         list of channels
         """
-        raw_channels = self.safe_paginated_api(lambda kw: self.client.conversations_list(types="public_channel", **kw), "channels", ["channels:read"], "conversations.list (public_channel)")
-        channels = [SlackChannel(m, SlackChannelType.PUBLIC, self) for m in raw_channels if m.get("is_channel") and not m.get("is_private")]
-        self.log.debug("collected channels %s", channels)
-        return ByKeyLookup(channels, lambda v: [v.name, v.id])
+        pass
 
     @cached_property
     def groups(self) -> ByKeyLookup[SlackChannel]:
         """
         list of groups aka private channels
         """
-        raw_groups = self.safe_paginated_api(lambda kw: self.client.conversations_list(types="private_channel", **kw), "channels", ["groups:read"], "conversations.list (private_channel)")
-        groups = [SlackChannel(m, SlackChannelType.PRIVATE, self) for m in raw_groups if (m.get("is_channel") or m.get("is_group")) and m.get("is_private")]
-        self.log.debug("collected groups %s", groups)
-        return ByKeyLookup(groups, lambda v: [v.name, v.id])
+        pass
 
     @cached_property
     def mpim(self) -> ByKeyLookup[SlackChannel]:
         """
         list of multi person instant message channels
         """
-        raw_mpim = self.safe_paginated_api(lambda kw: self.client.conversations_list(types="mpim", **kw), "channels", ["mpim:read"], "conversations.list (mpim)")
-        mpim = [SlackChannel(m, SlackChannelType.MPIM, self) for m in raw_mpim if m.get("is_mpim")]
-        self.log.debug("collected mpim %s", mpim)
-        return ByKeyLookup(mpim, lambda v: [v.name, v.id])
+        pass
 
     @cached_property
     def ims(self) -> ByKeyLookup[SlackDirectMessage]:
         """
         list of instant messages = direct messages
         """
-        raw_ims = self.safe_paginated_api(lambda kw: self.client.conversations_list(types="im", **kw), "channels", ["im:read"], "conversations.list (im)")
-        ims = [SlackDirectMessage(m, self) for m in raw_ims if m.get("is_im")]
-        self.log.debug("collected ims %s", ims)
-        return ByKeyLookup(ims, lambda v: [v.name, v.id])
+        pass
 
     @cached_property
     def conversations(self) -> List[Union[SlackChannel, SlackDirectMessage]]:
         """
         list of channel+group+mpim+ims
         """
-        return list(self.c)
+        pass
 
     @property
     def myself(self) -> SlackUser:
         """
         the calling slack user, i.e the one whose token is used
         """
-        return self.users.myself
+        pass
 
     def call_rate_limited(self, fun: Callable) -> Any:
         """
@@ -1315,25 +1205,7 @@ class SlackCleaner:
         :param scopes: list of scopes hint
         :type scopes: List[str]
         """
-        limit = self.page_limit
-        next_page = None
-
-        def list_paging_page():
-            if not next_page:
-                # initial call
-                return fun({"count": limit})
-            return fun({"page": next_page, "count": limit})
-
-        while True:
-            page, meta = self.safe_api(list_paging_page, [attr, "paging"], [[], {}], scopes, method)
-            yield from page
-            if not meta:
-                return
-            total_pages = meta.get("pages", 1)
-            current_page = meta.get("page", 1)
-            if current_page >= total_pages:
-                break
-            next_page = current_page + 1
+        pass
 
     def safe_paginated_api(self, fun: Callable, attr: str, scopes: Optional[List[str]] = None, method: Optional[str] = None) -> Any:
         """
@@ -1352,10 +1224,7 @@ class SlackCleaner:
         next_cursor = None
 
         def list_cursor_page():
-            if not next_cursor:
-                # initial call
-                return fun({"limit": limit})
-            return fun({"cursor": next_cursor, "limit": limit})
+            pass
 
         while True:
             page, meta = self.safe_api(list_cursor_page, [attr, "response_metadata"], [[], {}], scopes, method)
